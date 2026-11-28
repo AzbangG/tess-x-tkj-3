@@ -1,334 +1,901 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <title>Website Kelas</title>
-    <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Ujian CBT — SMP/SMA</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --navy:     #1a237e;
+  --blue:     #1565c0;
+  --blue-lt:  #e3eeff;
+  --blue-mid: #bbdefb;
+  --green:    #2e7d32;
+  --green-lt: #e8f5e9;
+  --red:      #c62828;
+  --red-lt:   #ffebee;
+  --yellow:   #f57f17;
+  --yellow-lt:#fffde7;
+  --bg:       #eef2fb;
+  --white:    #ffffff;
+  --gray1:    #f5f7ff;
+  --gray2:    #e8ecf5;
+  --gray3:    #bec6d8;
+  --text:     #0d1b3e;
+  --text-dim: #546280;
+  --text-xs:  #7b8db0;
+  --radius:   8px;
+  --shadow:   0 1px 4px rgba(26,35,126,.10);
+  --shadow-md:0 4px 16px rgba(26,35,126,.12);
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── BROWSER DETECTION BANNER ── */
+#browserBanner {
+  width: 100%;
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  transition: background 0.3s;
+}
+
+#browserBanner.blocked {
+  background: var(--red);
+  color: #fff;
+}
+#browserBanner.allowed {
+  background: var(--green);
+  color: #fff;
+}
+#browserBanner.unknown {
+  background: var(--yellow);
+  color: #fff;
+}
+
+#browserBanner .banner-icon { font-size: 1.1rem; }
+#browserBanner .banner-detail {
+  margin-left: auto;
+  font-weight: 400;
+  font-size: 0.75rem;
+  opacity: 0.85;
+  font-family: monospace;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── HEADER ── */
+header {
+  background: var(--navy);
+  color: #fff;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 56px;
+  flex-shrink: 0;
+}
+
+.header-logo {
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.header-logo span {
+  display: inline-block;
+  background: var(--blue);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  margin-left: 8px;
+  letter-spacing: 0.06em;
+  vertical-align: middle;
+  position: relative;
+  top: -1px;
+}
+
+.header-sep { flex: 1; }
+
+#timerDisplay {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  background: rgba(255,255,255,0.12);
+  padding: 5px 14px;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+#timerDisplay.warn { background: var(--red); animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.7} }
+
+.header-name { font-size: 0.82rem; opacity: 0.75; }
+
+/* ── BODY LAYOUT ── */
+.main-wrap {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: 220px;
+  background: var(--white);
+  border-right: 1px solid var(--gray2);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow-y: auto;
+}
+
+.sidebar-section {
+  padding: 14px 14px 8px;
+  border-bottom: 1px solid var(--gray2);
+}
+
+.sidebar-section:last-child { border-bottom: none; }
+
+.sidebar-title {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--text-xs);
+  letter-spacing: 0.08em;
+  margin-bottom: 10px;
+  text-transform: uppercase;
+}
+
+/* mapel list */
+.mapel-list { display: flex; flex-direction: column; gap: 2px; }
+
+.mapel-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-dim);
+  transition: background 0.1s, color 0.1s;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+}
+
+.mapel-item:hover { background: var(--gray1); color: var(--text); }
+.mapel-item.active { background: var(--blue-lt); color: var(--blue); font-weight: 600; }
+
+.mapel-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--gray3);
+  flex-shrink: 0;
+}
+.mapel-item.active .mapel-dot { background: var(--blue); }
+.mapel-item.done .mapel-dot   { background: var(--green); }
+
+.mapel-count {
+  margin-left: auto;
+  font-size: 0.65rem;
+  background: var(--gray2);
+  color: var(--text-dim);
+  border-radius: 10px;
+  padding: 1px 7px;
+  font-weight: 600;
+}
+.mapel-item.active .mapel-count { background: var(--blue-mid); color: var(--blue); }
+
+/* soal grid */
+.soal-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  padding: 2px 0;
+}
+
+.soal-btn {
+  aspect-ratio: 1;
+  border-radius: 5px;
+  border: 1.5px solid var(--gray2);
+  background: var(--white);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-dim);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.1s;
+}
+
+.soal-btn:hover { border-color: var(--blue); color: var(--blue); }
+.soal-btn.current { background: var(--blue); border-color: var(--blue); color: #fff; }
+.soal-btn.answered { background: var(--green-lt); border-color: var(--green); color: var(--green); }
+.soal-btn.flagged  { background: var(--yellow-lt); border-color: var(--yellow); color: var(--yellow); }
+
+.legend { display: flex; flex-direction: column; gap: 5px; }
+.legend-item {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 0.72rem; color: var(--text-dim);
+}
+.legend-box {
+  width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid;
+  flex-shrink: 0;
+}
+.legend-box.lb-current  { background: var(--blue);     border-color: var(--blue); }
+.legend-box.lb-answered { background: var(--green-lt); border-color: var(--green); }
+.legend-box.lb-flagged  { background: var(--yellow-lt);border-color: var(--yellow); }
+.legend-box.lb-empty    { background: var(--white);    border-color: var(--gray3); }
+
+/* ── CONTENT ── */
+.content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.mapel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mapel-header-left {}
+.mapel-name {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--navy);
+  line-height: 1.2;
+}
+.mapel-meta {
+  font-size: 0.78rem;
+  color: var(--text-dim);
+  margin-top: 3px;
+}
+
+.flag-btn {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1.5px solid var(--gray3);
+  background: var(--white);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.flag-btn:hover, .flag-btn.on {
+  border-color: var(--yellow);
+  color: var(--yellow);
+  background: var(--yellow-lt);
+}
+
+/* question card */
+.q-card {
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 24px 28px;
+}
+
+.q-number {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--blue);
+  letter-spacing: 0.06em;
+  margin-bottom: 10px;
+}
+
+.q-text {
+  font-size: 0.98rem;
+  font-weight: 500;
+  line-height: 1.65;
+  color: var(--text);
+  margin-bottom: 20px;
+}
+
+.options { display: flex; flex-direction: column; gap: 8px; }
+
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  border: 1.5px solid var(--gray2);
+  background: var(--gray1);
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.option:hover { border-color: var(--blue); background: var(--blue-lt); }
+.option.selected { border-color: var(--blue); background: var(--blue-lt); }
+
+.option-label {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gray3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-dim);
+  background: var(--white);
+  transition: all 0.12s;
+  margin-top: 1px;
+}
+
+.option.selected .option-label {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+
+.option-text { flex: 1; }
+
+/* nav buttons */
+.nav-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nav-btn {
+  padding: 9px 20px;
+  border-radius: 6px;
+  border: 1.5px solid var(--gray3);
+  background: var(--white);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: all 0.12s;
+}
+
+.nav-btn:hover { border-color: var(--blue); color: var(--blue); }
+.nav-btn.primary {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+  margin-left: auto;
+}
+.nav-btn.primary:hover { background: var(--navy); border-color: var(--navy); }
+.nav-btn.submit {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+  margin-left: auto;
+}
+
+.nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* progress bar */
+.progress-bar {
+  height: 4px;
+  background: var(--gray2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--blue);
+  border-radius: 2px;
+  transition: width 0.3s;
+}
+
+/* ── BLOCKED OVERLAY ── */
+#blockedOverlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(10,10,30,0.92);
+  z-index: 999;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 20px;
+  color: #fff;
+  text-align: center;
+  padding: 32px;
+  backdrop-filter: blur(4px);
+}
+
+#blockedOverlay.show { display: flex; }
+
+.blocked-icon { font-size: 3.5rem; }
+.blocked-title { font-size: 1.5rem; font-weight: 700; }
+.blocked-sub { font-size: 0.9rem; opacity: 0.7; max-width: 380px; line-height: 1.6; }
+.blocked-ua {
+  font-family: monospace;
+  font-size: 0.72rem;
+  background: rgba(255,255,255,0.1);
+  padding: 8px 16px;
+  border-radius: 6px;
+  max-width: 480px;
+  word-break: break-all;
+  opacity: 0.8;
+  line-height: 1.6;
+}
+
+/* ── SUBMIT MODAL ── */
+#submitModal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(10,10,30,0.7);
+  z-index: 998;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(2px);
+}
+#submitModal.show { display: flex; }
+
+.modal-box {
+  background: var(--white);
+  border-radius: 12px;
+  padding: 32px 36px;
+  max-width: 400px;
+  width: 90%;
+  box-shadow: var(--shadow-md);
+}
+
+.modal-title { font-size: 1.1rem; font-weight: 700; color: var(--navy); margin-bottom: 8px; }
+.modal-body  { font-size: 0.88rem; color: var(--text-dim); line-height: 1.6; margin-bottom: 20px; }
+.modal-stats { background: var(--gray1); border-radius: 6px; padding: 12px 16px; margin-bottom: 20px; }
+.modal-stat  { display: flex; justify-content: space-between; font-size: 0.82rem; padding: 3px 0; }
+.modal-stat strong { color: var(--text); }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+.modal-cancel {
+  padding: 8px 18px; border-radius: 6px; border: 1.5px solid var(--gray3);
+  background: var(--white); font-size: 0.85rem; font-weight: 600; color: var(--text-dim);
+  cursor: pointer;
+}
+.modal-confirm {
+  padding: 8px 18px; border-radius: 6px; border: none;
+  background: var(--green); color: #fff; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+}
+</style>
 </head>
 <body>
 
-    <!-- Background Slideshow -->
-    <div class="bg-slideshow" id="bgSlideshow"></div>
+<!-- BROWSER DETECTION BANNER -->
+<div id="browserBanner" class="unknown">
+  <span class="banner-icon" id="bannerIcon">⏳</span>
+  <span id="bannerText">Memeriksa browser...</span>
+  <span class="banner-detail" id="bannerDetail"></span>
+</div>
 
-    <h1 class="fade-in">Kelas X TKJ 3</h1>
-    <p class="fade-in">Anak-Anak TKJ 3 Nih</p>
+<!-- BLOCKED OVERLAY (jika bukan ExamBrowser) -->
+<div id="blockedOverlay">
+  <div class="blocked-icon">🔒</div>
+  <div class="blocked-title">Akses Tidak Diizinkan</div>
+  <div class="blocked-sub">Ujian ini hanya dapat diakses melalui <strong>CBT ExamBrowser</strong>. Hubungi pengawas untuk membuka aplikasi yang benar.</div>
+  <div class="blocked-ua" id="blockedUaText"></div>
+</div>
 
-    <div class="container">
+<!-- SUBMIT MODAL -->
+<div id="submitModal">
+  <div class="modal-box">
+    <div class="modal-title">Selesaikan Ujian?</div>
+    <div class="modal-body">Pastikan semua jawaban sudah diperiksa sebelum mengumpulkan. Jawaban tidak dapat diubah setelah dikumpulkan.</div>
+    <div class="modal-stats" id="modalStats"></div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeSubmit()">Periksa Lagi</button>
+      <button class="modal-confirm" onclick="confirmSubmit()">Kumpulkan</button>
+    </div>
+  </div>
+</div>
 
-        <div class="card slide-up">
-            <h3>Abdul Rohim</h3>
-            <p><span class="label">Absen:</span> 1</p>
+<!-- HEADER -->
+<header>
+  <div class="header-logo">CBT Online <span>UJIAN</span></div>
+  <div class="header-sep"></div>
+  <div id="timerDisplay">90:00</div>
+  <div class="header-name">Peserta Ujian</div>
+</header>
 
-            <a href="detail-rohim.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
+<!-- MAIN -->
+<div class="main-wrap">
 
-        <div class="card slide-up">
-            <h3>Abdullah Khaerul Azzam</h3>
-            <p><span class="label">Absen:</span> 2</p>
-
-            <a href="detail-azzam.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Aditya Pratama Suhendi</h3>
-            <p><span class="label">Absen:</span> 3</p>
-
-            <a href="detail-aditya.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Ahmad Zaky Munawar</h3>
-            <p><span class="label">Absen:</span> 4</p>
-
-            <a href="detail-zakymunawar.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Aldiansyah</h3>
-            <p><span class="label">Absen:</span> 5</p>
-
-            <a href="detail-aldi.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Alfian Aditiansyah</h3>
-            <p><span class="label">Absen:</span> 6</p>
-
-            <a href="detail-alfian.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Arga Fazri Ramadhan</h3>
-            <p><span class="label">Absen:</span> 7</p>
-
-            <a href="detail-arga.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Axelle Ashwan Finnegan</h3>
-            <p><span class="label">Absen:</span> 8</p>
-
-            <a href="detail-axel.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Bagus Putra Ramadhan</h3>
-            <p><span class="label">Absen:</span> 9</p>
-
-            <a href="detail-bagus.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Bayu Lutfiadi</h3>
-            <p><span class="label">Absen:</span> 10</p>
-
-            <a href="detail-bayu.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Farel Fadilah</h3>
-            <p><span class="label">Absen:</span> 11</p>
-
-            <a href="detail-farelFadilah.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Farrel Surya Ramadhan</h3>
-            <p><span class="label">Absen:</span> 12</p>
-
-            <a href="detail-farelSurya.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Garrick Elbert Chandra</h3>
-            <p><span class="label">Absen:</span> 13</p>
-
-            <a href="detail-garrick.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Haikal Fadillah</h3>
-            <p><span class="label">Absen:</span> 14</p>
-
-            <a href="detail-haikal.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Ihram Maqil Ghaisan</h3>
-            <p><span class="label">Absen:</span> 15</p>
-
-            <a href="detail-ihram.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Isabil Nuh Ardiansiah</h3>
-            <p><span class="label">Absen:</span> 16</p>
-
-            <a href="detail-isabil.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Margianto</h3>
-            <p><span class="label">Absen:</span> 17</p>
-
-            <a href="detail-margianto.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Muhamad Abi Fadilah</h3>
-            <p><span class="label">Absen:</span> 18</p>
-
-            <a href="detail-abi.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Muhamad Arif Kurniawan</h3>
-            <p><span class="label">Absen:</span> 19</p>
-
-            <a href="detail-arif.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Muhamad Hajik</h3>
-            <p><span class="label">Absen:</span> 20</p>
-
-            <a href="detail-hajik.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Muhammad Alfazar</h3>
-            <p><span class="label">Absen:</span> 21</p>
-
-            <a href="detail-fazar.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Muhammad Fahrel Narwis</h3>
-            <p><span class="label">Absen:</span> 22</p>
-
-            <a href="detail-narwis.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Muhammad Nabil</h3>
-            <p><span class="label">Absen:</span> 23</p>
-
-            <a href="detail-nabil.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Muhammad Zaky Muzakir</h3>
-            <p><span class="label">Absen:</span> 24</p>
-
-            <a href="detail-zakyMuzakir.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Nadja Mudin Al Ayyuby Nasution</h3>
-            <p><span class="label">Absen:</span> 25</p>
-
-            <a href="detail-nadja.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Raditya Ilham Pratama</h3>
-            <p><span class="label">Absen:</span> 26</p>
-
-            <a href="detail-raditya.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Rasya Putra Bulivar</h3>
-            <p><span class="label">Absen:</span> 27</p>
-
-            <a href="detail-rasya.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Ridho Yudi Al Khafiz</h3>
-            <p><span class="label">Absen:</span> 28</p>
-
-            <a href="detail-ridho.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Sendy Arkana Bahrudin</h3>
-            <p><span class="label">Absen:</span> 29</p>
-
-            <a href="detail-sendy.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
-        <div class="card slide-up">
-            <h3>Vincent</h3>
-            <p><span class="label">Absen:</span> 30</p>
-
-            <a href="detail-vincent.html" class="btn-detail">
-                Cek Detail
-            </a>
-        </div>
-
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-title">Mata Pelajaran</div>
+      <div class="mapel-list" id="mapelList"></div>
     </div>
 
-    <script>
-        // Background Slideshow
-        document.addEventListener('DOMContentLoaded', function() {
-            const bgSlideshow = document.getElementById('bgSlideshow');
-            
-            // Array gambar dari folder Images/Background
-            const images = [
-                'Images/Background/1.jpg',
-                'Images/Background/2.jpg',
-                'Images/Background/3.jpg',
-                'Images/Background/4.jpg',
-                'Images/Background/5.jpg',
-                'Images/Background/6.jpg'
-                // Tambahkan lebih banyak gambar sesuai yang ada di folder
-            ];
-            
-            // Buat slide untuk setiap gambar
-            images.forEach((img, index) => {
-                const slide = document.createElement('div');
-                slide.className = 'bg-slide';
-                slide.style.backgroundImage = `url('${img}')`;
-                slide.style.animationDelay = `${index * 6}s`; // 6 detik per gambar
-                if (index === 0) slide.classList.add('active');
-                bgSlideshow.appendChild(slide);
-            });
-            
-            // Rotasi slide
-            let currentSlide = 0;
-            setInterval(() => {
-                const slides = document.querySelectorAll('.bg-slide');
-                slides[currentSlide].classList.remove('active');
-                currentSlide = (currentSlide + 1) % slides.length;
-                slides[currentSlide].classList.add('active');
-            }, 6000); // Ganti setiap 6 detik
-            
-            // Tambahkan delay pada animasi card
-            const cards = document.querySelectorAll('.card');
-            cards.forEach((card, index) => {
-                card.style.animationDelay = `${0.2 + (index * 0.05)}s`;
-            });
-        });
-    </script>
+    <div class="sidebar-section">
+      <div class="sidebar-title">Navigasi Soal</div>
+      <div class="soal-grid" id="soalGrid"></div>
+    </div>
 
+    <div class="sidebar-section">
+      <div class="sidebar-title">Keterangan</div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-box lb-current"></div>Soal saat ini</div>
+        <div class="legend-item"><div class="legend-box lb-answered"></div>Sudah dijawab</div>
+        <div class="legend-item"><div class="legend-box lb-flagged"></div>Ditandai</div>
+        <div class="legend-item"><div class="legend-box lb-empty"></div>Belum dijawab</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CONTENT -->
+  <main class="content">
+    <div class="mapel-header">
+      <div class="mapel-header-left">
+        <div class="mapel-name" id="mapelName">—</div>
+        <div class="mapel-meta" id="mapelMeta">—</div>
+      </div>
+      <button class="flag-btn" id="flagBtn" onclick="toggleFlag()">🚩 Tandai</button>
+    </div>
+
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+
+    <div class="q-card">
+      <div class="q-number" id="qNumber">Soal 1</div>
+      <div class="q-text" id="qText">—</div>
+      <div class="options" id="optionsWrap"></div>
+    </div>
+
+    <div class="nav-row">
+      <button class="nav-btn" id="btnPrev" onclick="prevQ()">← Sebelumnya</button>
+      <button class="nav-btn" id="btnNext" onclick="nextQ()">Berikutnya →</button>
+      <button class="nav-btn submit" id="btnSubmit" onclick="openSubmit()" style="display:none">Kumpulkan Ujian</button>
+    </div>
+  </main>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// BROWSER DETECTION
+// ═══════════════════════════════════════════
+function detectBrowser() {
+  const ua = navigator.userAgent;
+  const banner     = document.getElementById('browserBanner');
+  const bannerText = document.getElementById('bannerText');
+  const bannerIcon = document.getElementById('bannerIcon');
+  const detail     = document.getElementById('bannerDetail');
+  const overlay    = document.getElementById('blockedOverlay');
+
+  detail.textContent = ua;
+
+  // Semua pattern yang diketahui untuk ExamBrowser / SEB / CBT browser Indonesia
+  const examPatterns = [
+    /ExamBrowser/i,
+    /SafeExamBrowser/i,
+    /SEB\//i,
+    /CBTBrowser/i,
+    /Jarvis/i,
+    /iExam/i,
+    /LockdownBrowser/i,
+    /Respondus/i,
+    /CBTSMA/i,
+    /CBT[\s_-]?Browser/i,
+  ];
+
+  // Juga cek window injection yang SEB biasa lakukan
+  const hasSEBObject = typeof window.SafeExamBrowser !== 'undefined' ||
+                       typeof window.seb !== 'undefined' ||
+                       typeof window.SEB !== 'undefined';
+
+  // Cek feature yang di-disable SEB (devtools access, right-click)
+  // SEB biasanya disable window.print dan window.open
+  const printDisabled = window.print && window.print.toString().indexOf('native') === -1;
+
+  const isExamBrowser = examPatterns.some(p => p.test(ua)) || hasSEBObject;
+
+  // Untuk development/testing: cek query param ?bypass=dev
+  const params = new URLSearchParams(window.location.search);
+  const devBypass = params.get('bypass') === 'dev';
+
+  if (devBypass) {
+    banner.className = 'unknown';
+    bannerIcon.textContent = '⚠️';
+    bannerText.textContent = 'Mode pengembang — bypass aktif. Tambahkan ?bypass=dev untuk testing.';
+    detail.textContent = ua;
+    return; // izinkan akses
+  }
+
+  if (isExamBrowser) {
+    banner.className = 'allowed';
+    bannerIcon.textContent = '✓';
+    bannerText.textContent = 'CBT ExamBrowser terdeteksi — ujian dapat dimulai.';
+    detail.textContent = ua;
+  } else {
+    // BLOCKED
+    banner.className = 'blocked';
+    bannerIcon.textContent = '✕';
+    bannerText.textContent = 'Browser tidak diizinkan — gunakan CBT ExamBrowser.';
+    detail.textContent = ua;
+
+    document.getElementById('blockedUaText').textContent = 'Browser terdeteksi: ' + ua;
+    overlay.classList.add('show');
+
+    // Nonaktifkan interaksi soal
+    document.querySelectorAll('.option, .nav-btn, .flag-btn').forEach(el => {
+      el.style.pointerEvents = 'none';
+      el.style.opacity = '0.4';
+    });
+  }
+}
+
+// ═══════════════════════════════════════════
+// DATA SOAL
+// ═══════════════════════════════════════════
+const mapelData = [
+  {
+    id: 'bind', nama: 'Bahasa Indonesia', soal: [
+      { q: 'Kalimat berikut yang menggunakan ejaan yang benar adalah...', opts: ['Dia pergi kesekolah setiap hari.', 'Dia pergi ke sekolah setiap hari.', 'Dia pergi ke-sekolah setiap hari.', 'Dia pergi Ke Sekolah setiap hari.'], ans: 1 },
+      { q: 'Kata "memberi" berasal dari kata dasar...', opts: ['beri', 'memberi', 'diberi', 'pemberian'], ans: 0 },
+      { q: 'Jenis karangan yang bertujuan mempengaruhi pembaca disebut karangan...', opts: ['deskripsi', 'narasi', 'persuasi', 'eksposisi'], ans: 2 },
+      { q: 'Sinonim kata "gigih" adalah...', opts: ['malas', 'tekun', 'cepat', 'lambat'], ans: 1 },
+      { q: 'Kalimat aktif yang tepat adalah...', opts: ['Buku itu dibaca oleh Andi.', 'Andi membaca buku itu.', 'Buku itu Andi baca.', 'Dibacanya buku itu.'], ans: 1 },
+    ]
+  },
+  {
+    id: 'bing', nama: 'Bahasa Inggris', soal: [
+      { q: 'Choose the correct sentence using Simple Past Tense:', opts: ['She goes to the market yesterday.', 'She went to the market yesterday.', 'She has gone to the market yesterday.', 'She going to the market yesterday.'], ans: 1 },
+      { q: 'The antonym of the word "ancient" is...', opts: ['old', 'modern', 'historical', 'classic'], ans: 1 },
+      { q: 'Which sentence uses the correct comparative form?', opts: ['This book is more better than that one.', 'This book is gooder than that one.', 'This book is better than that one.', 'This book is more good than that one.'], ans: 2 },
+      { q: '"She _____ her homework when I called." The correct verb form is...', opts: ['does', 'did', 'was doing', 'has done'], ans: 2 },
+      { q: 'The passive voice of "The teacher explains the lesson" is...', opts: ['The lesson explains the teacher.', 'The lesson is explained by the teacher.', 'The lesson was explained by the teacher.', 'The lesson has been explaining.'], ans: 1 },
+    ]
+  },
+  {
+    id: 'sej', nama: 'Sejarah', soal: [
+      { q: 'Proklamasi Kemerdekaan Indonesia dibacakan pada tanggal...', opts: ['17 Agustus 1945', '17 Agustus 1944', '15 Agustus 1945', '18 Agustus 1945'], ans: 0 },
+      { q: 'Tokoh yang merumuskan teks Proklamasi Kemerdekaan adalah...', opts: ['Soekarno dan Moh. Hatta', 'Soekarno dan Soepomo', 'Moh. Hatta dan Ahmad Soebardjo', 'Soekarno, Hatta, dan Ahmad Soebardjo'], ans: 3 },
+      { q: 'Peristiwa Rengasdengklok terjadi pada tanggal...', opts: ['14 Agustus 1945', '15 Agustus 1945', '16 Agustus 1945', '17 Agustus 1945'], ans: 2 },
+      { q: 'Konferensi Meja Bundar (KMB) menghasilkan pengakuan kedaulatan Indonesia oleh Belanda pada...', opts: ['27 Desember 1949', '17 Agustus 1945', '18 Agustus 1945', '5 Juli 1959'], ans: 0 },
+      { q: 'Kabinet pertama Republik Indonesia dipimpin oleh...', opts: ['Moh. Hatta', 'Sjahrir', 'Soekarno', 'Soepomo'], ans: 1 },
+    ]
+  },
+  {
+    id: 'ppkn', nama: 'Pendidikan Pancasila', soal: [
+      { q: 'Pancasila sebagai dasar negara termuat dalam...', opts: ['Batang Tubuh UUD 1945', 'Pembukaan UUD 1945 Alinea IV', 'Penjelasan UUD 1945', 'Tap MPR No. II/1978'], ans: 1 },
+      { q: 'Sila ke-3 Pancasila dilambangkan dengan...', opts: ['Bintang', 'Rantai', 'Pohon Beringin', 'Kepala Banteng'], ans: 2 },
+      { q: 'Hak asasi manusia di Indonesia diatur dalam UUD 1945 pada pasal...', opts: ['Pasal 27', 'Pasal 28A–28J', 'Pasal 30', 'Pasal 33'], ans: 1 },
+      { q: 'Sidang PPKI yang mengesahkan UUD 1945 berlangsung pada...', opts: ['17 Agustus 1945', '18 Agustus 1945', '19 Agustus 1945', '22 Agustus 1945'], ans: 1 },
+      { q: 'Lembaga negara yang berwenang mengubah UUD 1945 adalah...', opts: ['DPR', 'DPD', 'MPR', 'Presiden'], ans: 2 },
+    ]
+  },
+  {
+    id: 'mat', nama: 'Matematika', soal: [
+      { q: 'Jika 2x + 5 = 13, maka nilai x adalah...', opts: ['3', '4', '5', '6'], ans: 1 },
+      { q: 'Luas persegi dengan sisi 7 cm adalah...', opts: ['28 cm²', '49 cm²', '21 cm²', '14 cm²'], ans: 1 },
+      { q: 'Hasil dari 3² + 4² adalah...', opts: ['25', '49', '14', '7'], ans: 0 },
+      { q: 'FPB dari 36 dan 48 adalah...', opts: ['6', '12', '18', '24'], ans: 1 },
+      { q: 'Jika sebuah lingkaran memiliki diameter 14 cm, maka kelilingnya adalah... (π = 22/7)', opts: ['44 cm', '88 cm', '154 cm', '616 cm'], ans: 0 },
+    ]
+  },
+];
+
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let currentMapel = 0;
+let currentQ     = 0;
+let answers      = {}; // "mapelIdx-soalIdx": optIdx
+let flagged      = {}; // "mapelIdx-soalIdx": bool
+let totalSecs    = 90 * 60;
+let timerInt     = null;
+
+// ═══════════════════════════════════════════
+// TIMER
+// ═══════════════════════════════════════════
+function startTimer() {
+  timerInt = setInterval(() => {
+    totalSecs--;
+    if (totalSecs <= 0) { clearInterval(timerInt); openSubmit(); return; }
+    const m = Math.floor(totalSecs/60), s = totalSecs%60;
+    const el = document.getElementById('timerDisplay');
+    el.textContent = `${m}:${s.toString().padStart(2,'0')}`;
+    el.classList.toggle('warn', totalSecs <= 300);
+  }, 1000);
+}
+
+// ═══════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════
+function renderMapelList() {
+  const wrap = document.getElementById('mapelList');
+  wrap.innerHTML = '';
+  mapelData.forEach((m, i) => {
+    const answered = m.soal.filter((_, j) => answers[`${i}-${j}`] !== undefined).length;
+    const btn = document.createElement('button');
+    btn.className = 'mapel-item' + (i === currentMapel ? ' active' : '') +
+                    (answered === m.soal.length ? ' done' : '');
+    btn.innerHTML = `<span class="mapel-dot"></span>${m.nama}<span class="mapel-count">${answered}/${m.soal.length}</span>`;
+    btn.onclick = () => { currentMapel = i; currentQ = 0; render(); };
+    wrap.appendChild(btn);
+  });
+}
+
+function renderSoalGrid() {
+  const wrap = document.getElementById('soalGrid');
+  wrap.innerHTML = '';
+  const m = mapelData[currentMapel];
+  m.soal.forEach((_, i) => {
+    const key = `${currentMapel}-${i}`;
+    const btn = document.createElement('button');
+    btn.className = 'soal-btn' +
+      (i === currentQ ? ' current' : '') +
+      (flagged[key] ? ' flagged' : answers[key] !== undefined ? ' answered' : '');
+    btn.textContent = i + 1;
+    btn.onclick = () => { currentQ = i; render(); };
+    wrap.appendChild(btn);
+  });
+}
+
+function renderQuestion() {
+  const m = mapelData[currentMapel];
+  const q = m.soal[currentQ];
+  const key = `${currentMapel}-${currentQ}`;
+  const total = mapelData.reduce((a,b) => a + b.soal.length, 0);
+  const answered = Object.keys(answers).length;
+
+  document.getElementById('mapelName').textContent = m.nama;
+  document.getElementById('mapelMeta').textContent =
+    `Soal ${currentQ + 1} dari ${m.soal.length} · ${m.soal.length} soal · 90 menit`;
+
+  document.getElementById('qNumber').textContent = `Soal ${currentQ + 1}`;
+  document.getElementById('qText').textContent = q.q;
+
+  document.getElementById('progressFill').style.width = `${(answered/total)*100}%`;
+
+  const flagBtn = document.getElementById('flagBtn');
+  flagBtn.classList.toggle('on', !!flagged[key]);
+
+  const opts = document.getElementById('optionsWrap');
+  opts.innerHTML = '';
+  const labels = ['A', 'B', 'C', 'D'];
+  q.opts.forEach((text, i) => {
+    const div = document.createElement('div');
+    div.className = 'option' + (answers[key] === i ? ' selected' : '');
+    div.innerHTML = `<div class="option-label">${labels[i]}</div><div class="option-text">${text}</div>`;
+    div.onclick = () => selectAnswer(i);
+    opts.appendChild(div);
+  });
+
+  document.getElementById('btnPrev').disabled = currentMapel === 0 && currentQ === 0;
+  const isLast = currentMapel === mapelData.length - 1 && currentQ === m.soal.length - 1;
+  document.getElementById('btnNext').style.display = isLast ? 'none' : '';
+  document.getElementById('btnSubmit').style.display = isLast ? '' : 'none';
+}
+
+function render() {
+  renderMapelList();
+  renderSoalGrid();
+  renderQuestion();
+}
+
+// ═══════════════════════════════════════════
+// INTERACTIONS
+// ═══════════════════════════════════════════
+function selectAnswer(optIdx) {
+  const key = `${currentMapel}-${currentQ}`;
+  answers[key] = optIdx;
+  render();
+}
+
+function toggleFlag() {
+  const key = `${currentMapel}-${currentQ}`;
+  flagged[key] = !flagged[key];
+  render();
+}
+
+function nextQ() {
+  const m = mapelData[currentMapel];
+  if (currentQ < m.soal.length - 1) {
+    currentQ++;
+  } else if (currentMapel < mapelData.length - 1) {
+    currentMapel++;
+    currentQ = 0;
+  }
+  render();
+}
+
+function prevQ() {
+  if (currentQ > 0) {
+    currentQ--;
+  } else if (currentMapel > 0) {
+    currentMapel--;
+    currentQ = mapelData[currentMapel].soal.length - 1;
+  }
+  render();
+}
+
+function openSubmit() {
+  const total    = mapelData.reduce((a,b) => a + b.soal.length, 0);
+  const answered = Object.keys(answers).length;
+  const nFlags   = Object.values(flagged).filter(Boolean).length;
+  document.getElementById('modalStats').innerHTML = `
+    <div class="modal-stat"><span>Total soal</span><strong>${total}</strong></div>
+    <div class="modal-stat"><span>Sudah dijawab</span><strong>${answered}</strong></div>
+    <div class="modal-stat"><span>Belum dijawab</span><strong>${total - answered}</strong></div>
+    <div class="modal-stat"><span>Ditandai</span><strong>${nFlags}</strong></div>
+  `;
+  document.getElementById('submitModal').classList.add('show');
+}
+
+function closeSubmit() {
+  document.getElementById('submitModal').classList.remove('show');
+}
+
+function confirmSubmit() {
+  clearInterval(timerInt);
+  document.getElementById('submitModal').classList.remove('show');
+  // hitung skor
+  let benar = 0, total = 0;
+  mapelData.forEach((m, mi) => {
+    m.soal.forEach((q, qi) => {
+      total++;
+      if (answers[`${mi}-${qi}`] === q.ans) benar++;
+    });
+  });
+  const persen = Math.round((benar/total)*100);
+  document.body.innerHTML = `
+    <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#eef2fb;font-family:'Plus Jakarta Sans',sans-serif;">
+      <div style="background:#fff;border-radius:12px;padding:48px 56px;text-align:center;box-shadow:0 4px 24px rgba(26,35,126,.12);max-width:420px;">
+        <div style="font-size:3rem;margin-bottom:16px">${persen>=75?'🎉':'📋'}</div>
+        <div style="font-size:1.6rem;font-weight:700;color:#1a237e;margin-bottom:6px">Ujian Selesai</div>
+        <div style="font-size:3rem;font-weight:700;color:${persen>=75?'#2e7d32':'#c62828'};margin:20px 0">${persen}<span style="font-size:1.5rem">%</span></div>
+        <div style="color:#546280;font-size:0.9rem;line-height:1.6">Benar <strong style="color:#0d1b3e">${benar}</strong> dari <strong style="color:#0d1b3e">${total}</strong> soal</div>
+        <hr style="margin:24px 0;border:none;border-top:1px solid #e8ecf5">
+        ${mapelData.map((m,mi) => {
+          const b = m.soal.filter((_,qi) => answers[`${mi}-${qi}`] === m.soal[qi].ans).length;
+          return `<div style="display:flex;justify-content:space-between;font-size:0.82rem;padding:4px 0;color:#546280"><span>${m.nama}</span><strong style="color:#0d1b3e">${b}/${m.soal.length}</strong></div>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+detectBrowser();
+render();
+startTimer();
+</script>
 </body>
 </html>
